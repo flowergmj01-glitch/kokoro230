@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>心物語幸運抽抽樂</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS from STYLE_TAG */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fff7ed; /* orange-50 */
+            overscroll-behavior: none;
+        }
+        
+        .font-noto { font-family: 'Noto Sans TC', sans-serif; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes bounceIn { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.05); opacity: 1; } 70% { transform: scale(0.9); } 100% { transform: scale(1); } }
+        .animate-bounce-in { animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards; }
+        
+        @keyframes coinJump { 0%, 100% { transform: translateY(0) scale(1); color: #f59e0b; } 50% { transform: translateY(-5px) scale(1.2); color: #fbbf24; } }
+        .animate-coin-jump { animation: coinJump 0.3s ease-in-out; }
+        
+        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spinSlow 3s linear infinite; }
+        
+        @keyframes bounceSmall { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .animate-bounce-small { animation: bounceSmall 1.5s infinite ease-in-out; }
+        
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .animate-shake { animation: shake 0.3s ease-in-out; }
+        
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #fff7ed; }
+        ::-webkit-scrollbar-thumb { background: #fed7aa; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fdba74; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- React Hooks Destructuring ---
+        const { useState, useEffect, useMemo, useCallback } = React;
+
+        // --- Lucide Icons Wrapper for React ---
+        // Helper to convert generic Lucide icon data to React Component
+        const LucideIcon = ({ name, size = 24, className, ...props }) => {
+            const iconData = lucide.icons[name];
+            if (!iconData) return null;
+            
+            return React.createElement('svg', {
+                xmlns: "http://www.w3.org/2000/svg",
+                width: size,
+                height: size,
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeWidth: 2,
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                className: className,
+                ...props
+            }, iconData.map((child, index) => {
+                const [tag, attrs] = child;
+                return React.createElement(tag, { ...attrs, key: index });
+            }));
+        };
+
+        // Create specific components used in the code
+        const Sparkles = (props) => <LucideIcon name="Sparkles" {...props} />;
+        const FlaskConical = (props) => <LucideIcon name="FlaskConical" {...props} />;
+        const ShoppingBag = (props) => <LucideIcon name="ShoppingBag" {...props} />;
+        const Coins = (props) => <LucideIcon name="Coins" {...props} />;
+        const Trash2 = (props) => <LucideIcon name="Trash2" {...props} />;
+        const Zap = (props) => <LucideIcon name="Zap" {...props} />;
+        const Crown = (props) => <LucideIcon name="Crown" {...props} />;
+        const Heart = (props) => <LucideIcon name="Heart" {...props} />;
+        const Gift = (props) => <LucideIcon name="Gift" {...props} />;
+        const Ticket = (props) => <LucideIcon name="Ticket" {...props} />;
+        const X = (props) => <LucideIcon name="X" {...props} />;
+        const Handshake = (props) => <LucideIcon name="Handshake" {...props} />;
+        const ChevronDown = (props) => <LucideIcon name="ChevronDown" {...props} />;
+        const ChevronUp = (props) => <LucideIcon name="ChevronUp" {...props} />;
+        const Brain = (props) => <LucideIcon name="Brain" {...props} />;
+        const HelpCircle = (props) => <LucideIcon name="HelpCircle" {...props} />;
+        const RefreshCw = (props) => <LucideIcon name="RefreshCw" {...props} />;
+
+        // --- DATA DEFINITIONS ---
+        // Updated Maid Profiles
+        const MAID_PROFILES = [
+            { id: 'lena', name: '蕾娜 (Lena)', color: 'bg-red-100 text-red-600', img: 'https://scontent.ftpe8-3.fna.fbcdn.net/v/t39.30808-6/600998888_1272450978236805_5203229271711715027_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=833d8c&_nc_ohc=vA0nmfxtF_QQ7kNvwEdrwa7&_nc_oc=AdlwF4WtWzMvlcMVH2Ovui7FyuwwE7ZtR7P3VTidwFTC6EdlqBSTgqbYiU4yuyVAZ3k&_nc_zt=23&_nc_ht=scontent.ftpe8-3.fna&_nc_gid=4qYlpbwFK70ap0ddQieopQ&oh=00_AfmZ54jyorPEdyWoqkX5Mas8ntKqgMoeQ8s6noXbXO78_w&oe=694EA901' },
+            { id: 'yuno', name: '小葵 (Yuno)', color: 'bg-orange-100 text-orange-600', img: 'https://scontent.ftpe8-1.fna.fbcdn.net/v/t39.30808-6/598554954_1264388675709702_2414263174655789602_n.jpg?_nc_cat=105&ccb=1-7&_nc_sid=833d8c&_nc_ohc=FDAEA6Lr8JwQ7kNvwH1K4zW&_nc_oc=AdkldLdBW3xM05eRM_-Lc7_FcSfnflbbiCX3nYZJZ_oIX8t9Zj_7-UsDm7eUrbEbL4M&_nc_zt=23&_nc_ht=scontent.ftpe8-1.fna&_nc_gid=lXoWXgU96PtUwHhY_z-6tQ&oh=00_AfnkyRxwImQDtsmw4G1RDGzVobNCOzx1CqW1agfK_bfDTA&oe=694E9B57' },
+            { id: 'tenchan', name: '小天 (TenChan)', color: 'bg-sky-100 text-sky-600', img: 'https://scontent.ftpe8-1.fna.fbcdn.net/v/t39.30808-6/571791853_1233366695478567_388144289116320730_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=833d8c&_nc_ohc=iqpRLIboaHYQ7kNvwG3S9Dy&_nc_oc=Adk9eVP-fiTYB0j3hl3efh3oPrcNQGwZ9tMLMPFd-WT01IFIpc7gwpuT4kg7lg-J-PE&_nc_zt=23&_nc_ht=scontent.ftpe8-1.fna&_nc_gid=SdVJAcH9k7KRPmrHh3u6sQ&oh=00_Afn8GsSsuKzI8Mzc7F6y7LP32ytlI8aBcv_-E4OyAQDwTw&oe=694EC10D' },
+            { id: 'nic', name: '尼克 (Nic)', color: 'bg-stone-200 text-stone-600', img: 'https://scontent.ftpe8-1.fna.fbcdn.net/v/t39.30808-6/536285688_1175393474609223_5075215774586958344_n.jpg?_nc_cat=109&ccb=1-7&_nc_sid=833d8c&_nc_ohc=aRCJPnrt014Q7kNvwFAgptz&_nc_oc=AdldBeTRpdh4R_DstLUJFNF-YpZOYCkA37kraekXLNKCJxtcpVjVhmBwZ3EG1V0B6wE&_nc_zt=23&_nc_ht=scontent.ftpe8-1.fna&_nc_gid=mAOpk3kmIN7cCE-nrLWXYA&oh=00_AfnA_60DpH2UMDbnFGh6nE7iClCR1d0koAA7-4nLS62Wew&oe=694EA300' },
+            { id: 'maackia', name: '小牧 (Maackia)', color: 'bg-purple-100 text-purple-600', img: 'https://scontent.ftpe8-2.fna.fbcdn.net/v/t39.30808-6/486111052_1057968703018368_6794828356466895241_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=f727a1&_nc_ohc=a_ss0cZU0U4Q7kNvwGElWO3&_nc_oc=AdlnqDqAosy34nZ9g0psMR_mL7sMp-s2IrYswRMb1jlftQUMSNp9-KOnzWx427QSk68&_nc_zt=23&_nc_ht=scontent.ftpe8-2.fna&_nc_gid=LGMkNNYzjCwJwMP600yuhw&oh=00_Afka3lD7RvSJZrZxe-tRJ6x6J3Y6c_8pIS7L_ri2UyD7Uw&oe=694EBBB3' },
+            { id: 'sayuki', name: '咲雪 (Sayuki)', color: 'bg-pink-100 text-pink-600', img: 'https://scontent.ftpe8-4.fna.fbcdn.net/v/t39.30808-6/486287630_1059532876195284_1591305330062380735_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=833d8c&_nc_ohc=vlGoC8FAJnMQ7kNvwFL0VvO&_nc_oc=Adnbgaq7A_rDoRD1fmMUhK6AXGcKwMruGfjFsj2Y_0xQPItar-NZLoAIVEm6INjw0A0&_nc_zt=23&_nc_ht=scontent.ftpe8-4.fna&_nc_gid=w2dIC4oxYuOcCY0zPFCqTA&oh=00_AfnasVNwBr0EKnjJZWuGTkKVMxnhYTXbWAu_xTdn6RwDQQ&oe=694EA938' },
+            { id: 'aki', name: 'Aki', color: 'bg-blue-100 text-blue-600', img: 'https://scontent.ftpe8-4.fna.fbcdn.net/v/t39.30808-6/548357642_1196258779189359_2434798031117943323_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=833d8c&_nc_ohc=P0hVJWWCozcQ7kNvwGM5MN3&_nc_oc=AdmGWz81t47g6QtoNp4cb99xtbeduuIeKUedIUOdh6it5TEkO9Kixr8UJd5lB68BRuQ&_nc_zt=23&_nc_ht=scontent.ftpe8-4.fna&_nc_gid=eyvU5I_vM38DRqkBmop37g&oh=00_AfkbAAnbdcSdoTVPxsQvid_0kfE627gKUw49E_0FxsEOlA&oe=694EB86A' },
+            { id: 'yume', name: '夢夢 (Yume)', color: 'bg-rose-100 text-rose-600', img: 'https://scontent.ftpe8-3.fna.fbcdn.net/v/t39.30808-6/493052804_1120082026807035_357953141315926013_n.jpg?_nc_cat=107&ccb=1-7&_nc_sid=833d8c&_nc_ohc=MHbK6yr32AkQ7kNvwGu-6mb&_nc_oc=Adlr218z-2WoiVshtSyHi9d40n5iOCWlo_RLZpBFInfqgqTAbOGdqASUF4bO8MkWqh8&_nc_zt=23&_nc_ht=scontent.ftpe8-3.fna&_nc_gid=hNH4whYoMiZe6BBFa_qpBA&oh=00_AflQ7aFgLqR93_JK105yws7mUtI-peoxdQn33hhcuvu17Q&oe=694ECB49' },
+            { id: 'lulu', name: '小鹿 (Lulu)', color: 'bg-green-100 text-green-600', img: 'https://scontent.ftpe8-4.fna.fbcdn.net/v/t39.30808-6/588212856_1254051006743469_618852517186121171_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=833d8c&_nc_ohc=iyYF5Xu7Lg8Q7kNvwHf0y7x&_nc_oc=AdkNtWIpZpyoP65a8f041wHcdv3D_ixZ9XfknPTuzhVjYxbF7ydZTeMtUMbv7yyGLj8&_nc_zt=23&_nc_ht=scontent.ftpe8-4.fna&_nc_gid=G_N_BU-Ngq39YQUvfditIg&oh=00_AflFqn52WYvQjuwdTLkY018XzxOUJ5G6f1ixpG8p63MHLA&oe=694EC456' },
+            { id: 'rika', name: '莉加 (Rika)', color: 'bg-indigo-100 text-indigo-600', img: 'https://scontent.ftpe8-3.fna.fbcdn.net/v/t39.30808-6/486135131_1056189126529659_8828630193007492698_n.jpg?_nc_cat=107&ccb=1-7&_nc_sid=833d8c&_nc_ohc=2nxcwGMMG8kQ7kNvwFV72EN&_nc_oc=Adk1s_1MB748kxVKUjtpZzZJ30jb2C3OgJddtfqVc7EwtAuScxgr1QVWHs18dnJEYXA&_nc_zt=23&_nc_ht=scontent.ftpe8-3.fna&_nc_gid=XSDB8frogBEpa8ZJo1Ym5g&oh=00_Afm7apyVnpYTKZBJ5cVkO2R030GJjDYoiWItez4nyM_TsQ&oe=694EC68F' },
+            { id: 'ritsu', name: '律 (Ritsu)', color: 'bg-yellow-100 text-yellow-600', img: 'https://scontent.ftpe8-4.fna.fbcdn.net/v/t39.30808-6/593029467_1258506992964537_7886804088390231097_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=833d8c&_nc_ohc=bt7-XhwNlmcQ7kNvwHKCgxp&_nc_oc=AdmtnbLAuWOfRtEYQGNr10ypxRZ8HdsoHsZ0hFZgpzVTD3Y0e0Z1JS__73fvl0-8gGw&_nc_zt=23&_nc_ht=scontent.ftpe8-4.fna&_nc_gid=zWTvQvhTKXe594CSjISkQg&oh=00_AfnxBL0Vl1nqPHrMK6BLROYQUiAvLa8RQ8Um3_n9s2JGzg&oe=694EB3DB' },
+            { id: 'ayaha', name: '綾羽 (Ayaha)', color: 'bg-teal-100 text-teal-600', img: 'https://scontent.ftpe8-2.fna.fbcdn.net/v/t39.30808-6/520388420_1149221917226379_6752817860523559578_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=f727a1&_nc_ohc=9aksNTsvoagQ7kNvwHWMDgt&_nc_oc=AdmCdXToXWuM6kFO4C_Wu8FTALLDxoWWpVKxTsG9ysMYrH44OfKHBElglYBR5oB4PHE&_nc_zt=23&_nc_ht=scontent.ftpe8-2.fna&_nc_gid=0y8l4PnvnOmxhLvsx-afbA&oh=00_AfnSuRotLdtNaMtrvijMRcH7FknMed1R2_i96UoA0FC-1w&oe=694EABB3' },
+            { id: 'chine', name: '千音 (Chine)', color: 'bg-cyan-100 text-cyan-600', img: 'https://scontent.ftpe8-2.fna.fbcdn.net/v/t39.30808-6/536580340_1174481241367113_6903314531438220135_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=833d8c&_nc_ohc=4dqtGJdqKAMQ7kNvwHdkOpw&_nc_oc=Admnr3p2BLoEcRhvqK5KEm5QZ5b-1yTPrkJb6lYDVrZY3t-y_XfJwQIfS8N98SIjACo&_nc_zt=23&_nc_ht=scontent.ftpe8-2.fna&_nc_gid=PQQuk8KWLyhCb08PwMb1Hw&oh=00_Afn8ca12gvPm_gOeck2RYhroZ5lz3dJTdYD4UDEN43442g&oe=694E9C0C' },
+            { id: 'chiyo', name: '千代 (Chiyo)', color: 'bg-emerald-100 text-emerald-600', img: 'https://scontent.ftpe8-2.fna.fbcdn.net/v/t39.30808-6/571279575_1230990472382856_6321468509973841729_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=833d8c&_nc_ohc=eBCgaP66zYwQ7kNvwETmt_y&_nc_oc=AdmOTKJ9WU2h69bgu9OEPVQ_-Th6vAvhLI0Ev0QC1LFJNlDHyLLy-Qya7WI0WnQEc6Y&_nc_zt=23&_nc_ht=scontent.ftpe8-2.fna&_nc_gid=Rk1tfIIjD1EySpSdXAdvxA&oh=00_AfmKgLtxQ7pVQKQiQC2r8mtxf0d-58NiYH33juZjIfS9-A&oe=694EC894' },
+        ];
+
+        // Updated Birthday Question Bank
+        const MAID_BIRTHDAYS = [
+            { name: "蕾娜", date: "12/20", options: ["12/20", "12/25", "11/20", "01/10"] },
+            { name: "小葵", date: "12/09", options: ["12/09", "12/19", "11/09", "10/09"] },
+            { name: "小天", date: "10/31", options: ["10/31", "10/30", "11/01", "09/30"] },
+            { name: "尼克", date: "08/23", options: ["08/23", "08/13", "09/23", "07/23"] },
+            { name: "小牧", date: "03/10", options: ["03/10", "03/20", "04/10", "02/10"] },
+            { name: "咲雪", date: "02/08", options: ["02/08", "02/18", "01/08", "03/08"] },
+            { name: "Aki", date: "09/18", options: ["09/18", "09/08", "10/18", "08/18"] },
+            { name: "夢夢", date: "06/14", options: ["06/14", "06/04", "07/14", "05/14"] },
+            { name: "千音", date: "08/22", options: ["08/22", "08/12", "09/22", "07/22"] },
+            { name: "千代", date: "10/28", options: ["10/28", "10/18", "11/28", "09/28"] },
+            { name: "律", date: "08/30", options: ["08/30", "08/20", "09/30", "07/30"] },
+            { name: "莉加", date: "03/10", options: ["03/10", "03/01", "04/10", "02/10"] },
+            { name: "小鹿", date: "11/25", options: ["11/25", "11/15", "12/25", "10/25"] }
+        ];
+
+        // Updated General Questions
+        const GENERAL_QUESTIONS = [
+            { q: "心物語目前接受哪種方式的預約？", o: ["粉絲專頁私訊", "電話預約", "現場排隊登記", "Email 預約"], a: 1 },
+            { q: "關於電話預約的來電時間，以下何者正確？", o: ["24小時皆可", "10:00 am - 10:00 pm", "12:00 pm - 9:00 pm", "營業時間結束後"], a: 2 },
+            { q: "一般情況下，心物語接受多久以內的預約？", o: ["3日內", "7日內", "14日內", "30日內"], a: 1 },
+            { q: "關於預約人數超過12位（含）的規定，以下何者正確？", o: ["需於7日前支付全額費用", "需於3日前至現場支付訂金", "需私訊粉專確認包場", "不接受超過10人的訂位"], a: 1 },
+            { q: "團體預約的訂金計算方式為何？", o: ["固定收費 $2000", "人數 × 最低消費", "總消費金額的 10%", "隨意支付"], a: 1 },
+            { q: "心物語的地址位於哪一區？", o: ["大安區", "信義區", "中正區", "中山區"], a: 2 },
+            { q: "平日的每人最低消費為多少？", o: ["$150", "$180", "$200", "$250"], a: 1 },
+            { q: "假日的每人最低消費為多少？", o: ["$180", "$200", "$220", "$250"], a: 2 },
+            { q: "每次用餐時間限制為多久？", o: ["90分鐘", "100分鐘", "2小時", "無限制"], a: 2 },
+            { q: "關於「包場服務」，以下敘述何者正確？", o: ["平日可包場", "只要付訂金即可包場", "目前無提供包場服務", "滿20人以上自動包場"], a: 2 },
+            { q: "店內供餐時間（主餐）至晚間幾點結束？", o: ["7:00 pm", "8:00 pm", "8:30 pm", "9:00 pm"], a: 1 },
+            { q: "晚間8:00以後，店內僅提供什麼？", o: ["炸物拼盤", "義大利麵", "飲料及蛋糕", "所有餐點皆停止供應"], a: 2 },
+            { q: "若主人吃素，應該怎麼做？", o: ["店內無提供素食", "自行攜帶外食", "點餐時主動告知女僕更換餐點", "只能點飲料"], a: 2 },
+            { q: "關於拍立得服務的最後加購時間是？", o: ["7:30 pm", "8:00 pm", "8:30 pm", "9:00 pm"], a: 1 },
+            { q: "如果用餐時間即將結束才想拍拍立得，女僕可能會如何處理？", o: ["絕對會答應", "拒絕提供服務", "請主人加倍付款", "免費贈送一張"], a: 1 },
+            { q: "關於店內攝影規範，何者正確？", o: ["可以隨意拍攝女僕", "經過同意可以拍攝女僕", "禁止拍攝女僕", "只有生日時可以偷拍"], a: 2 },
+            { q: "店內是否有提供 Wi-Fi？", o: ["無提供", "有，需付費使用", "有，可主動詢問女僕索取密碼", "有，密碼寫在牆上"], a: 2 },
+            { q: "關於使用店內插座，以下何者正確？", o: ["所有座位都有插座", "禁止使用插座", "請在進門前主動告知，以便安排座位", "使用插座需額外付費"], a: 2 },
+            { q: "店內有幾位女僕隸屬於「閃星演藝工作室」的地下偶像？", o: ["1位", "2位", "3位", "5位"], a: 1 },
+            { q: "如果沒有預約，可以直接到現場用餐嗎？", o: ["不行，採完全預約制", "可以，但建議事先預約較保險", "只有會員可以直接進場", "只有平日可以"], a: 1 },
+            { q: "活動期間，通販拍立得表單通常於何時開放？", o: ["每日中午 12:00", "每日晚間 8:00", "每日晚間 9:00", "每日凌晨 0:00"], a: 1 },
+            { q: "活動期間的通販拍立得表單開放時間為多久？", o: ["12小時", "24小時", "48小時", "直到賣完為止"], a: 1 },
+            { q: "關於通販拍立得的運費規則，若同活動內多次購買如何計算？", o: ["每次都要付運費", "全部免運費", "第一筆要運費，第二筆後可合併寄出免運費", "滿千免運"], a: 2 },
+            { q: "通販拍立得的取貨方式為何？", o: ["開放店內自取", "一律郵局寄送", "一律超商寄送，不開放現場取貨", "宅配到府"], a: 2 },
+            { q: "目前通販拍立得的匯款銀行是哪一家？", o: ["中國信託", "國泰世華", "台新銀行", "玉山銀行"], a: 3 },
+            { q: "集點卡的點數如何計算？", o: ["消費滿 $100 獲一點", "消費滿 $200 獲一點", "消費滿 $300 獲一點", "消費滿 $500 獲一點"], a: 2 },
+            { q: "購買「簽繪拍立得」在集點時有什麼特殊規定？", o: ["點數加倍", "每張會扣除 $60 不列入累積計算", "完全不能集點", "可以直接獲得一點"], a: 1 },
+            { q: "集點途中遇到小遊戲關卡，輸掉的話會如何？", o: ["扣除一點", "卡關，下次需再挑戰獲勝才可繼續集點", "直接晉級", "需付費才能過關"], a: 1 },
+            { q: "多張集點卡的點數可以合併嗎？", o: ["可以", "不可合併", "同一天消費的可以合併", "付手續費可以合併"], a: 1 },
+            { q: "會員卡與集點卡的使用期限為？", o: ["一年", "兩年", "無時間限制", "依等級而定"], a: 2 },
+            { q: "集滿多少點可以兌換第一階的「騎士卡」？", o: ["10點", "20點", "30點", "50點"], a: 1 },
+            { q: "持有「騎士卡」的福利是什麼？", o: ["免收服務費", "點套餐可續杯飲料（紅茶）乙次", "生日禮物一份", "拍立得半價"], a: 1 },
+            { q: "哪一個等級開始可以獲得「銀鑰匙」並使用 VIP 魔法空間？", o: ["騎士卡", "子爵卡", "伯爵卡", "侯爵卡"], a: 1 },
+            { q: "若弄丟了銀鑰匙，補發規定為何？", o: ["付工本費補發", "扣點數補發", "恕不補發", "重新申辦會員卡"], a: 2 },
+            { q: "「伯爵卡」升級需要再集滿多少點（從子爵卡開始算）？", o: ["20點", "30點", "50點", "100點"], a: 2 },
+            { q: "關於「侯爵卡」的續杯福利，以下何者正確？", o: ["只能續杯紅茶", "可續杯同價位(含)以下任意飲品一杯", "無限暢飲", "只能續杯咖啡"], a: 1 },
+            { q: "「公爵卡」可以獲得哪種獨特道具？", o: ["銅鑰匙", "銀鑰匙備份", "金鑰匙（可打開神秘寶箱）", "鑽石卡"], a: 2 },
+            { q: "「公爵卡」的生日福利預訂時間規定為何？", o: ["當天告知即可", "須於3日前預訂", "須於5日前預訂", "須於2週前預訂"], a: 3 },
+            { q: "升上「侯爵卡」可獲得幾張拍照兌換券？", o: ["2張", "3張", "4張", "5張"], a: 1 },
+            { q: "升上「伯爵卡」獲得的手機拍照兌換券，每張可與幾位女僕合照？", o: ["1位", "2位", "3位", "4位"], a: 1 },
+        ];
+
+        const TIERS = {
+            UR: { label: 'UR', name: '傳說・奇蹟邂逅', color: 'text-rose-600', bg: 'bg-rose-100', border: 'border-rose-400', probability: 0.02, icon: '👑' },
+            SSR: { label: 'SSR', name: '璀璨・閃耀誓言', color: 'text-amber-600', bg: 'bg-amber-100', border: 'border-amber-400', probability: 0.05, icon: '✨' },
+            SR: { label: 'SR', name: '甜蜜・心動魔法', color: 'text-purple-600', bg: 'bg-purple-100', border: 'border-purple-300', probability: 0.13, icon: '💖' },
+            R: { label: 'R', name: '溫馨・日常物語', color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-300', probability: 0.30, icon: '🎀' },
+            N: { label: 'N', name: '幸運・微小祝福', color: 'text-stone-500', bg: 'bg-stone-50', border: 'border-stone-300', probability: 0.50, icon: '☕' },
+        };
+
+        const ITEMS_DATA = {
+            UR: [
+                { name: "指定女僕簽繪板(五色)", img: "" },
+                { name: "指定女僕手寫信", img: "" },
+                { name: "一日廚房小精靈體驗", img: "" },
+                { name: "當日出勤全女僕手機大合照兩張", img: "" },
+                { name: "跟指定女僕一起拍限時動態一則", img: "" },
+                { name: "指定女僕精緻簽繪私服拍立得", img: "" },
+                { name: "指定女僕為你施好吃魔法加長版", img: "" },
+                { name: "指定女僕一起打遊戲(由女僕決定遊戲)", img: "" },
+                { name: "自行決定當段座位權", img: "" },
+                { name: "心物語全員生日快樂歌影片", img: "" },
+                { name: "心物語全員生日快樂卡片(手繪)", img: "" },
+                { name: "與女僕的模擬約會10min(店內用餐)", img: "" },
+                { name: "心物語全員生日快樂卡片(照片簽繪卡)", img: "" },
+                { name: "女僕全員唇印簽名板", img: "" },
+                { name: "任選女僕30秒手機拍到飽", img: "" },
+                { name: "女僕親自挑選/製作的甜點(一人份)", img: "" },
+                { name: "指定女僕拍攝1分鐘影片", img: "" },
+                { name: "指定女僕畫到滿出來超精緻簽繪", img: "" },
+                { name: "進店專屬特別招呼語", img: "" },
+                { name: "心物語制服體驗乙次", img: "" }
+            ],
+            SSR: [
+                { name: "次月份活動指定權一次", img: "" },
+                { name: "任選女僕富士拍立得乙張(現場拍)", img: "" },
+                { name: "魔法藥水一瓶(含施魔法)", img: "" },
+                { name: "成員的隨身小物 (複製品)", img: "" },
+                { name: "指定女僕小簽繪板(單色)", img: "" },
+                { name: "全員女僕正裝掛軸(小)", img: "" },
+                { name: "今日店內播放歌單決定權", img: "" },
+                { name: "指定女僕發文(女僕日記)在心物語臉書", img: "" },
+                { name: "拍立得兌換券五張", img: "" },
+                { name: "指定成員的私物", img: "" },
+                { name: "女僕雨服寫真集(全員)", img: "" },
+                { name: "女僕制服寫真集(隨機成員)", img: "" },
+                { name: "選擇一位女僕坐你旁邊30秒互動", img: "" },
+                { name: "女僕親自為你畫似顏繪(含上色)", img: "" },
+                { name: "指定女僕拍立得相冊一本", img: "" }
+            ],
+            SR: [
+                { name: "心物語點數x20(若有遊戲須通過)", img: "" },
+                { name: "指定女僕手繪撲克牌拍立得乙張", img: "" },
+                { name: "精緻簽繪兌換券(指定女僕)", img: "" },
+                { name: "校園日記便當小卡 (指定女僕)", img: "" },
+                { name: "結帳遇到遊戲關卡直接過關券", img: "" },
+                { name: "指定女僕特製手機桌布 ", img: "" },
+                { name: "指定女僕隨機精緻拍 (已印好)", img: "" },
+                { name: "活動日預約優先券", img: "" },
+                { name: "過往女僕徽章盲抽3抽", img: "" },
+                { name: "雙人女僕合照券 (手機拍)", img: "" },
+                { name: "簡易簽繪泳裝拍(隨機女僕)", img: "" },
+                { name: "三人女僕合照拍立得(已拍好,隨機)", img: "" },
+                { name: "指定姿勢拍立得(摸頭)", img: "" },
+                { name: "指定姿勢拍立得(愛心)", img: "" },
+                { name: "隨機女僕的魔法咒語影片", img: "" },
+                { name: "與女僕比腕力挑戰(戴手套)", img: "" },
+                { name: "指定女僕深情對視10秒", img: "" },
+                { name: "拍立得背面撰寫兌換券(單色)", img: "" },
+                { name: "當日結帳金額多送2點", img: "" },
+                { name: "各種耳飾造型簡易簽拍(貓耳/兔耳等)", img: "" },
+                { name: "隨機女僕捏臉頰簡易簽拍", img: "" },
+                { name: "隨機女僕傲嬌臉簡易簽拍", img: "" },
+                { name: "隨機女僕生氣語音(10秒)", img: "" },
+                { name: "女僕來店招呼影片(全員)", img: "" },
+                { name: "贈送一份鬆餅(任選口味)", img: "" },
+                { name: "隨機女僕造型尺", img: "" },
+                { name: "贈送一份烤布蕾", img: "" },
+                { name: "指定女僕的搞怪自拍", img: "" },
+                { name: "隨機女僕二代雨服造型明信片一張", img: "" },
+                { name: "贈送一份魔法套餐(含拍立得)", img: "" }
+            ],
+            R: [
+                { name: "隨機女僕白拍", img: "" },
+                { name: "二代制服女僕簡易簽拍 (指定成員)", img: "" },
+                { name: "簽繪券 (物品)", img: "" },
+                { name: "心物語點數x1", img: "" },
+                { name: "隨機生寫真乙張", img: "" },
+                { name: "心物語交換日記一本", img: "" },
+                { name: "任選女僕握手券 (3秒)", img: "" },
+                { name: "獲得夢夢推薦的愛心商品", img: "" },
+                { name: "夢夢的推薦股票清單", img: "" },
+                { name: "夢夢的樹懶手機照", img: "" },
+                { name: "Aki 放髮照手機拍乙張", img: "" },
+                { name: "Aki 的山雀繪圖(複製)", img: "" },
+                { name: "Aki的私藏貼紙一張(隨機)", img: "" },
+                { name: "蕾娜不要的PLAVE空專", img: "" },
+                { name: "蕾娜用手指頭幫你畫一個限動小塗鴉(單色)", img: "" },
+                { name: "蕾娜用過的posca拍筆", img: "" },
+                { name: "小葵的蠟筆小新周邊集合照(手機拍)", img: "" },
+                { name: "小葵的3D柵光自拍小卡", img: "" },
+                { name: "小葵的小熊貓插畫(複製)", img: "" },
+                { name: "律的手繪符咒(複製)", img: "" },
+                { name: "律參加過的演唱會票根(複製)", img: "" },
+                { name: "律不要的時光代理人小卡", img: "" },
+                { name: "綾羽的初代制服手機拍", img: "" },
+                { name: "綾羽的一週餐食日記(複製)", img: "" },
+                { name: "綾羽的KPOP歌單", img: "" },
+                { name: "莉加的馬克杯造型鑰匙圈", img: "" },
+                { name: "莉加的P助塗鴉(複製)", img: "" },
+                { name: "莉加的姓名貼紙整張", img: "" },
+                { name: "小鹿幫你取遊戲暱稱乙次", img: "" },
+                { name: "小鹿的貼紙收藏(隨機)", img: "" },
+                { name: "小鹿迪士尼手機照乙張", img: "" },
+                { name: "跟千代一起施狗狗魔法 ", img: "" },
+                { name: "千代的交換日記回覆資格", img: "" },
+                { name: "千代 的活動服書籤乙張(隨機)", img: "" },
+                { name: "千音的粉色私服小卡一張", img: "" },
+                { name: "千音的可愛自拍照一張", img: "" },
+                { name: "千音的蠑螈塗鴉(複製)", img: "" },
+                { name: "牧的追星手機拍乙張", img: "" },
+                { name: "牧的舊假髮一小搓", img: "" },
+                { name: "牧的中華風造型貼紙", img: "" },
+                { name: "咲雪推薦的刀也影片清單", img: "" },
+                { name: "咲雪電繪貼紙組", img: "" },
+                { name: "咲雪的刀也周邊塑膠套 ", img: "" },
+                { name: "小天朋友服飾店的名片", img: "" },
+                { name: "小天不要的偶像空專", img: "" },
+                { name: "小天的追星穿搭小卡", img: "" },
+                { name: "印有尼克眼妝的眼罩", img: "" },
+                { name: "尼克的COSPLAY生寫真隨機一款", img: "" },
+                { name: "尼克 的BL塗鴉(複製)", img: "" },
+                { name: "隨機成員杯墊", img: "" },
+                { name: "心物語Logo徽章", img: "" },
+                { name: "成員Q版鑰匙圈(隨機)", img: "" },
+                { name: "透明資料夾", img: "" },
+                { name: "迷你海報", img: "" },
+                { name: "紙膠帶(Logo款)", img: "" }
+            ],
+            N: [
+                { name: "拍套5個", img: "" },
+                { name: "眼神關愛券(5秒)", img: "" },
+                { name: "面紙一包 (印有心物語Logo)", img: "https://placehold.co/300x400/fff7ed/57534e?text=Tissue" },
+                { name: "隨機女僕對你稱讚三句", img: "" },
+                { name: "廚房小精靈微笑三秒", img: "" },
+                { name: "飲料多10cc", img: "" },
+                { name: "空氣擊掌券", img: "" },
+                { name: "冰塊一杯", img: "" },
+                { name: "熱水一杯", img: "" },
+                { name: "心物語公約抄寫本", img: "" },
+                { name: "心物語世界觀小卡片", img: "" },
+                { name: "今日出勤女僕合照小卡(限活動日)", img: "" },
+                { name: "謝謝惠顧糖果", img: "" },
+                { name: "結帳可指定女僕", img: "" },
+                // --- 蕾娜 (Lena) ---
+                { name: "蕾娜 (Lena) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'lena').img, color: "bg-red-100 text-red-600" },
+                { name: "蕾娜 (Lena) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'lena').img, color: "bg-red-100 text-red-600" },
+                { name: "蕾娜 (Lena) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'lena').img, color: "bg-red-100 text-red-600" },
+                { name: "蕾娜 (Lena) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'lena').img, color: "bg-red-100 text-red-600" },
+                { name: "蕾娜 (Lena) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'lena').img, color: "bg-red-100 text-red-600" },
+                // --- 小葵 (Yuno) ---
+                { name: "小葵 (Yuno) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'yuno').img, color: "bg-orange-100 text-orange-600" },
+                { name: "小葵 (Yuno) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'yuno').img, color: "bg-orange-100 text-orange-600" },
+                { name: "小葵 (Yuno) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'yuno').img, color: "bg-orange-100 text-orange-600" },
+                { name: "小葵 (Yuno) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'yuno').img, color: "bg-orange-100 text-orange-600" },
+                { name: "小葵 (Yuno) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'yuno').img, color: "bg-orange-100 text-orange-600" },
+                // --- 小天 (TenChan) ---
+                { name: "小天 (TenChan) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'tenchan').img, color: "bg-sky-100 text-sky-600" },
+                { name: "小天 (TenChan) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'tenchan').img, color: "bg-sky-100 text-sky-600" },
+                { name: "小天 (TenChan) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'tenchan').img, color: "bg-sky-100 text-sky-600" },
+                { name: "小天 (TenChan) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'tenchan').img, color: "bg-sky-100 text-sky-600" },
+                { name: "小天 (TenChan) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'tenchan').img, color: "bg-sky-100 text-sky-600" },
+                // --- 尼克 (Nic) ---
+                { name: "尼克 (Nic) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'nic').img, color: "bg-stone-200 text-stone-600" },
+                { name: "尼克 (Nic) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'nic').img, color: "bg-stone-200 text-stone-600" },
+                { name: "尼克 (Nic) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'nic').img, color: "bg-stone-200 text-stone-600" },
+                { name: "尼克 (Nic) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'nic').img, color: "bg-stone-200 text-stone-600" },
+                { name: "尼克 (Nic) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'nic').img, color: "bg-stone-200 text-stone-600" },
+                // --- 小牧 (Maackia) ---
+                { name: "小牧 (Maackia) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'maackia').img, color: "bg-purple-100 text-purple-600" },
+                { name: "小牧 (Maackia) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'maackia').img, color: "bg-purple-100 text-purple-600" },
+                { name: "小牧 (Maackia) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'maackia').img, color: "bg-purple-100 text-purple-600" },
+                { name: "小牧 (Maackia) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'maackia').img, color: "bg-purple-100 text-purple-600" },
+                { name: "小牧 (Maackia) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'maackia').img, color: "bg-purple-100 text-purple-600" },
+                // --- 咲雪 (Sayuki) ---
+                { name: "咲雪 (Sayuki) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'sayuki').img, color: "bg-pink-100 text-pink-600" },
+                { name: "咲雪 (Sayuki) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'sayuki').img, color: "bg-pink-100 text-pink-600" },
+                { name: "咲雪 (Sayuki) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'sayuki').img, color: "bg-pink-100 text-pink-600" },
+                { name: "咲雪 (Sayuki) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'sayuki').img, color: "bg-pink-100 text-pink-600" },
+                { name: "咲雪 (Sayuki) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'sayuki').img, color: "bg-pink-100 text-pink-600" },
+                // --- Aki ---
+                { name: "Aki 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'aki').img, color: "bg-blue-100 text-blue-600" },
+                { name: "Aki 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'aki').img, color: "bg-blue-100 text-blue-600" },
+                { name: "Aki 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'aki').img, color: "bg-blue-100 text-blue-600" },
+                { name: "Aki 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'aki').img, color: "bg-blue-100 text-blue-600" },
+                { name: "Aki 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'aki').img, color: "bg-blue-100 text-blue-600" },
+                // --- 夢夢 (Yume) ---
+                { name: "夢夢 (Yume) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'yume').img, color: "bg-rose-100 text-rose-600" },
+                { name: "夢夢 (Yume) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'yume').img, color: "bg-rose-100 text-rose-600" },
+                { name: "夢夢 (Yume) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'yume').img, color: "bg-rose-100 text-rose-600" },
+                { name: "夢夢 (Yume) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'yume').img, color: "bg-rose-100 text-rose-600" },
+                { name: "夢夢 (Yume) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'yume').img, color: "bg-rose-100 text-rose-600" },
+                // --- 小鹿 (Lulu) ---
+                { name: "小鹿 (Lulu) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'lulu').img, color: "bg-green-100 text-green-600" },
+                { name: "小鹿 (Lulu) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'lulu').img, color: "bg-green-100 text-green-600" },
+                { name: "小鹿 (Lulu) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'lulu').img, color: "bg-green-100 text-green-600" },
+                { name: "小鹿 (Lulu) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'lulu').img, color: "bg-green-100 text-green-600" },
+                { name: "小鹿 (Lulu) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'lulu').img, color: "bg-green-100 text-green-600" },
+                // --- 莉加 (Rika) ---
+                { name: "莉加 (Rika) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'rika').img, color: "bg-indigo-100 text-indigo-600" },
+                { name: "莉加 (Rika) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'rika').img, color: "bg-indigo-100 text-indigo-600" },
+                { name: "莉加 (Rika) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'rika').img, color: "bg-indigo-100 text-indigo-600" },
+                { name: "莉加 (Rika) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'rika').img, color: "bg-indigo-100 text-indigo-600" },
+                { name: "莉加 (Rika) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'rika').img, color: "bg-indigo-100 text-indigo-600" },
+                // --- 律 (Ritsu) ---
+                { name: "律 (Ritsu) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'ritsu').img, color: "bg-yellow-100 text-yellow-600" },
+                { name: "律 (Ritsu) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'ritsu').img, color: "bg-yellow-100 text-yellow-600" },
+                { name: "律 (Ritsu) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'ritsu').img, color: "bg-yellow-100 text-yellow-600" },
+                { name: "律 (Ritsu) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'ritsu').img, color: "bg-yellow-100 text-yellow-600" },
+                { name: "律 (Ritsu) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'ritsu').img, color: "bg-yellow-100 text-yellow-600" },
+                // --- 綾羽 (Ayaha) ---
+                { name: "綾羽 (Ayaha) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'ayaha').img, color: "bg-teal-100 text-teal-600" },
+                { name: "綾羽 (Ayaha) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'ayaha').img, color: "bg-teal-100 text-teal-600" },
+                { name: "綾羽 (Ayaha) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'ayaha').img, color: "bg-teal-100 text-teal-600" },
+                { name: "綾羽 (Ayaha) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'ayaha').img, color: "bg-teal-100 text-teal-600" },
+                { name: "綾羽 (Ayaha) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'ayaha').img, color: "bg-teal-100 text-teal-600" },
+                // --- 千音 (Chine) ---
+                { name: "千音 (Chine) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'chine').img, color: "bg-cyan-100 text-cyan-600" },
+                { name: "千音 (Chine) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'chine').img, color: "bg-cyan-100 text-cyan-600" },
+                { name: "千音 (Chine) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'chine').img, color: "bg-cyan-100 text-cyan-600" },
+                { name: "千音 (Chine) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'chine').img, color: "bg-cyan-100 text-cyan-600" },
+                { name: "千音 (Chine) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'chine').img, color: "bg-cyan-100 text-cyan-600" },
+                // --- 千代 (Chiyo) ---
+                { name: "千代 (Chiyo) 表情貼紙(A 鬥雞眼)", img: MAID_PROFILES.find(m => m.id === 'chiyo').img, color: "bg-gray-100 text-gray-600" },
+                { name: "千代 (Chiyo) 表情貼紙(B 眨眼)", img: MAID_PROFILES.find(m => m.id === 'chiyo').img, color: "bg-gray-100 text-gray-600" },
+                { name: "千代 (Chiyo) 表情貼紙(C 竊笑)", img: MAID_PROFILES.find(m => m.id === 'chiyo').img, color: "bg-gray-100 text-gray-600" },
+                { name: "千代 (Chiyo) 表情貼紙(D 怒怒臉)", img: MAID_PROFILES.find(m => m.id === 'chiyo').img, color: "bg-gray-100 text-gray-600" },
+                { name: "千代 (Chiyo) 表情貼紙(E 沒瀏海特殊造型)", img: MAID_PROFILES.find(m => m.id === 'chiyo').img, color: "bg-gray-100 text-gray-600" }
+            ]
+        };
+
+        // --- HELPER FUNCTIONS ---
+        const getRandomItem = (tier) => ITEMS_DATA[tier][Math.floor(Math.random() * ITEMS_DATA[tier].length)];
+
+        const determineTier = () => {
+            const rand = Math.random();
+            let cumulative = 0;
+            if (rand < (cumulative += TIERS.UR.probability)) return 'UR';
+            if (rand < (cumulative += TIERS.SSR.probability)) return 'SSR';
+            if (rand < (cumulative += TIERS.SR.probability)) return 'SR';
+            if (rand < (cumulative += TIERS.R.probability)) return 'R';
+            return 'N';
+        };
+
+        const shuffleArray = (array) => {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+
+        const generateQuestions = () => {
+            const birthdayQs = MAID_BIRTHDAYS.map(m => ({
+                q: `請問 ${m.name} 的生日是幾月幾號？`,
+                o: shuffleArray([...m.options]),
+                correctAnswer: m.date
+            }));
+            const generalQs = GENERAL_QUESTIONS.map(g => {
+                const correctAns = g.o[g.a];
+                const options = shuffleArray([...g.o]);
+                return { q: g.q, o: options, correctAnswer: correctAns };
+            });
+
+            const allQs = [...birthdayQs, ...generalQs];
+            const shuffled = shuffleArray(allQs);
+            return [shuffled[0], shuffled[1]];
+        };
+
+        // --- COMPONENTS ---
+        const EarnCoinsMenu = ({ onClose, onSelectRPS, onSelectQuiz }) => (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+                    <button onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600">
+                        <X size={24} />
+                    </button>
+                    <div className="text-center mb-6">
+                        <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3 text-amber-500">
+                            <Coins size={32} />
+                        </div>
+                        <h2 className="text-xl font-bold text-stone-800">👛 沒錢了嗎？</h2>
+                        <p className="text-stone-500 text-sm mt-1">選擇一種方式來賺取金幣吧！</p>
+                    </div>
+
+                    <div className="space-y-3">
+                        <button onClick={onSelectRPS} className="w-full bg-amber-50 hover:bg-amber-100 p-4 rounded-xl flex items-center gap-4 transition-all group">
+                            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-2xl shadow-sm group-hover:scale-110 transition-transform">✊</div>
+                            <div className="text-left">
+                                <div className="font-bold text-stone-800">運氣猜拳</div>
+                                <div className="text-xs text-stone-500">贏：3,000 幣 / 輸：1,000 幣</div>
+                            </div>
+                        </button>
+                        <button onClick={onSelectQuiz} className="w-full bg-blue-50 hover:bg-blue-100 p-4 rounded-xl flex items-center gap-4 transition-all group">
+                            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-blue-500 shadow-sm group-hover:scale-110 transition-transform"><Brain size={24} /></div>
+                            <div className="text-left">
+                                <div className="font-bold text-stone-800">知識大挑戰</div>
+                                <div className="text-xs text-stone-500">2題全對：20,000 幣</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const RockPaperScissorsModal = ({ onClose, onWin, onLoseAction }) => {
+            const [gameState, setGameState] = useState('choice');
+            const [userChoice, setUserChoice] = useState(null);
+            const [cpuChoice, setCpuChoice] = useState(null);
+            const [result, setResult] = useState(null);
+
+            const choices = [
+                { id: 'rock', icon: '✊', label: '石頭' },
+                { id: 'paper', icon: '🖐️', label: '布' },
+                { id: 'scissors', icon: '✌️', label: '剪刀' }
+            ];
+
+            const handleChoice = (choiceId) => {
+                const cpu = choices[Math.floor(Math.random() * choices.length)];
+                setUserChoice(choices.find(c => c.id === choiceId));
+                setCpuChoice(cpu);
+
+                let res = 'draw';
+                if (choiceId === cpu.id) res = 'draw';
+                else if (
+                    (choiceId === 'rock' && cpu.id === 'scissors') ||
+                    (choiceId === 'paper' && cpu.id === 'rock') ||
+                    (choiceId === 'scissors' && cpu.id === 'paper')
+                ) res = 'win';
+                else res = 'lose';
+
+                setResult(res);
+                setGameState('result');
+
+                if (res === 'win') setTimeout(onWin, 1200);
+            };
+
+            const handleReset = () => {
+                setGameState('choice');
+                setUserChoice(null);
+                setCpuChoice(null);
+                setResult(null);
+            };
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative text-center">
+                        <button onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600">
+                            <X size={24} />
+                        </button>
+                        <h2 className="text-xl font-bold text-stone-800 mb-6 flex items-center justify-center gap-2">
+                            ✊ 運氣猜拳
+                        </h2>
+
+                        {gameState === 'choice' && (
+                            <div className="animate-fade-in">
+                                <p className="text-stone-500 mb-8">贏了送 <span className="text-amber-500 font-bold">3000</span> 幣！</p>
+                                <div className="flex justify-center gap-4">
+                                    {choices.map(c => (
+                                        <button
+                                            key={c.id}
+                                            onClick={() => handleChoice(c.id)}
+                                            className="w-20 h-20 rounded-2xl bg-white border-2 border-amber-100 hover:bg-amber-50 hover:scale-110 transition-all text-4xl flex items-center justify-center shadow-sm"
+                                        >
+                                            {c.icon}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {gameState === 'result' && (
+                            <div className="animate-bounce-in py-4">
+                                <div className="flex justify-center items-center gap-8 mb-6">
+                                    <div className="text-center">
+                                        <div className="text-xs text-stone-400 mb-2">YOU</div>
+                                        <div className="text-5xl">{userChoice.icon}</div>
+                                    </div>
+                                    <div className="text-2xl font-black text-stone-300">VS</div>
+                                    <div className="text-center">
+                                        <div className="text-xs text-stone-400 mb-2">CPU</div>
+                                        <div className="text-5xl">{cpuChoice.icon}</div>
+                                    </div>
+                                </div>
+
+                                {result === 'draw' && (
+                                    <div>
+                                        <div className="text-xl font-bold text-stone-600 mb-4">平手！再來一次！</div>
+                                        <button onClick={handleReset} className="px-6 py-2 bg-stone-100 rounded-full font-bold text-stone-600 hover:bg-stone-200">
+                                            重來
+                                        </button>
+                                    </div>
+                                )}
+                                {result === 'win' && (
+                                    <div>
+                                        <div className="text-2xl font-bold text-amber-500 mb-2">你贏了！🎉</div>
+                                        <div className="text-sm text-stone-400">正在發送 3000 幣...</div>
+                                    </div>
+                                )}
+                                {result === 'lose' && (
+                                    <div>
+                                        <div className="text-xl font-bold text-stone-500 mb-2">嗚嗚輸了...</div>
+                                        <div className="text-sm text-stone-400 mb-4">我會遵守心物語公約<br />(安慰獎 1000 幣)</div>
+                                        <button onClick={onLoseAction} className="px-6 py-2 bg-stone-100 rounded-full font-bold text-stone-600 hover:bg-stone-200">
+                                            領取安慰獎
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const QuizModal = ({ onClose, onComplete }) => {
+            const [questions, setQuestions] = useState([]);
+            const [step, setStep] = useState('intro');
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [correctCount, setCorrectCount] = useState(0);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [isWrong, setIsWrong] = useState(false);
+            const [resultState, setResultState] = useState(null);
+
+            useEffect(() => {
+                setQuestions(generateQuestions());
+            }, []);
+
+            const handleStart = () => setStep('q1');
+
+            const handleOptionClick = (option) => {
+                if (selectedOption) return;
+                setSelectedOption(option);
+
+                const currentQ = questions[currentQIndex];
+                const isCorrect = option === currentQ.correctAnswer;
+
+                if (isCorrect) {
+                    setTimeout(() => {
+                        if (currentQIndex === 0) {
+                            setCorrectCount(1);
+                            setCurrentQIndex(1);
+                            setStep('q2');
+                            setSelectedOption(null);
+                        } else {
+                            setResultState('win_big');
+                            setStep('result');
+                        }
+                    }, 800);
+                } else {
+                    setIsWrong(true);
+                    setTimeout(() => {
+                        if (currentQIndex === 0) {
+                            setResultState('retry');
+                        } else {
+                            setResultState('win_small');
+                        }
+                        setStep('result');
+                        setSelectedOption(null);
+                        setIsWrong(false);
+                    }, 1000);
+                }
+            };
+
+            const handleRetry = () => {
+                setQuestions(generateQuestions());
+                setStep('intro');
+                setCurrentQIndex(0);
+                setCorrectCount(0);
+                setResultState(null);
+            };
+
+            const handleClaim = () => {
+                if (resultState === 'win_big') onComplete(20000);
+                if (resultState === 'win_small') onComplete(1000);
+            };
+
+            const currentQ = questions[currentQIndex];
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative text-center min-h-[400px] flex flex-col justify-center">
+                        <button onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600">
+                            <X size={24} />
+                        </button>
+                        <h2 className="text-xl font-bold text-stone-800 mb-1 flex items-center justify-center gap-2">
+                            <Brain className="text-blue-500" /> 知識大挑戰
+                        </h2>
+
+                        {step === 'intro' && (
+                            <div className="flex-1 flex flex-col items-center justify-center animate-fade-in">
+                                <div className="text-4xl font-black text-blue-500 mb-2">連續答對 2 題</div>
+                                <div className="text-xl font-bold text-stone-600 mb-6">獨得 20,000 幣</div>
+
+                                <div className="bg-blue-50 p-4 rounded-xl text-sm text-left text-blue-800 mb-8 w-full">
+                                    <p className="font-bold mb-1">📜 規則說明：</p>
+                                    <ul className="list-disc pl-4 space-y-1">
+                                        <li>題庫包含女僕生日與店鋪知識。</li>
+                                        <li>第一題答錯：需重抽 (0幣)</li>
+                                        <li>第二題答錯：獲得 1,000 幣</li>
+                                        <li>兩題全對：獲得 20,000 幣</li>
+                                    </ul>
+                                </div>
+                                <button onClick={handleStart} className="w-full py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-md transition-all active:scale-95">
+                                    開始挑戰
+                                </button>
+                            </div>
+                        )}
+
+                        {(step === 'q1' || step === 'q2') && currentQ && (
+                            <div className="flex-1 flex flex-col animate-fade-in w-full">
+                                <div className="flex justify-between text-xs font-bold text-stone-400 mb-4 uppercase tracking-wider">
+                                    <span>QUESTION {currentQIndex + 1} / 2</span>
+                                    <span className="text-blue-500">{currentQIndex === 0 ? '$0' : '$1000'} &gt; $20000</span>
+                                </div>
+
+                                <h3 className="text-lg font-bold text-stone-800 mb-6 leading-relaxed text-left">
+                                    {currentQ.q}
+                                </h3>
+
+                                <div className="space-y-3">
+                                    {currentQ.o.map((opt, idx) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => handleOptionClick(opt)}
+                                            disabled={!!selectedOption}
+                                            className={`
+                        w-full p-4 rounded-xl font-bold text-sm transition-all border-2 text-left relative
+                        ${selectedOption === opt
+                                                    ? (opt === currentQ.correctAnswer ? 'bg-green-100 border-green-400 text-green-700' : 'bg-red-100 border-red-400 text-red-700 animate-shake')
+                                                    : 'bg-white border-stone-100 text-stone-600 hover:bg-rose-50 hover:border-rose-200'}
+                      `}
+                                        >
+                                            {opt}
+                                            {selectedOption === opt && opt === currentQ.correctAnswer && <span className="absolute right-4">⭕</span>}
+                                            {selectedOption === opt && opt !== currentQ.correctAnswer && <span className="absolute right-4">❌</span>}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 'result' && (
+                            <div className="flex-1 flex flex-col items-center justify-center animate-bounce-in">
+                                {resultState === 'retry' && (
+                                    <>
+                                        <div className="text-6xl mb-4">🥺</div>
+                                        <h3 className="text-2xl font-bold text-stone-800 mb-2">第一題就錯了...</h3>
+                                        <p className="text-stone-500 mb-8">再接再厲，重新挑戰吧！</p>
+                                        <button onClick={handleRetry} className="w-full py-3 bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold rounded-xl">
+                                            再抽一題
+                                        </button>
+                                    </>
+                                )}
+                                {resultState === 'win_small' && (
+                                    <>
+                                        <div className="text-6xl mb-4">🤏</div>
+                                        <h3 className="text-2xl font-bold text-stone-800 mb-2">只對了一題</h3>
+                                        <p className="text-stone-500 mb-8">可惜！差一點就拿大獎了。<br />領取 1,000 幣</p>
+                                        <button onClick={handleClaim} className="w-full py-3 bg-amber-400 hover:bg-amber-500 text-white font-bold rounded-xl shadow-md">
+                                            領取 1,000 幣
+                                        </button>
+                                    </>
+                                )}
+                                {resultState === 'win_big' && (
+                                    <>
+                                        <div className="text-6xl mb-4">🏆</div>
+                                        <h3 className="text-2xl font-bold text-stone-800 mb-2">太強了！全對！</h3>
+                                        <p className="text-stone-500 mb-8">看來你是資深主人/大小姐呢！<br />領取 20,000 幣</p>
+                                        <button onClick={handleClaim} className="w-full py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-md">
+                                            領取 20,000 幣
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const WelcomeScreen = ({ onEnter }) => {
+            const [currentMaid, setCurrentMaid] = useState(null);
+            const [showRedraw, setShowRedraw] = useState(false);
+            const [isDrawing, setIsDrawing] = useState(false);
+            const [hasPlayedRPS, setHasPlayedRPS] = useState(false);
+            const [showRPS, setShowRPS] = useState(false);
+
+            const handleDrawMaid = () => {
+                setIsDrawing(true);
+                // Simulate draw delay
+                setTimeout(() => {
+                    const randomMaid = MAID_PROFILES[Math.floor(Math.random() * MAID_PROFILES.length)];
+                    setCurrentMaid(randomMaid);
+                    setIsDrawing(false);
+                    setShowRedraw(false);
+                    setHasPlayedRPS(false);
+                }, 800);
+            };
+
+            const handleRPSResult = () => {
+                setHasPlayedRPS(true);
+                setShowRPS(false);
+                setShowRedraw(true);
+            };
+
+            // If not drawn yet
+            if (!currentMaid) {
+                return (
+                    <div className="fixed inset-0 z-50 bg-[#fff7ed] flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+                        <div className="mb-8 relative">
+                            <div className="absolute inset-0 bg-rose-200 blur-3xl opacity-50 rounded-full animate-pulse"></div>
+                            <img
+                                src="https://scontent.ftpe8-4.fna.fbcdn.net/v/t39.30808-6/465998150_1044458857702686_6097368532452358941_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=8i0tJ7J373AQ7kNvwFv3W1E&_nc_oc=Adk6hL8e6kH_uX0C2d4-w_WnJ4Yv2K5F2qYQ8vL2t3VqEw8K0ZzJ1r-q_QxP5O8N1w0&_nc_zt=23&_nc_ht=scontent.ftpe8-4.fna&_nc_gid=w2dIC4oxYuOcCY0zPFCqTA&oh=00_Afl5qQ4q3r3v8Qx0Y7x3w8Qx0Y7x3w8Qx0Y7x3w8Qx0Y7x3w&oe=694E"
+                                alt="Logo"
+                                className="w-32 h-32 object-cover rounded-full shadow-2xl border-4 border-white relative z-10 animate-bounce-small"
+                            />
+                        </div>
+                        <h1 className="text-4xl font-black text-stone-800 mb-2 tracking-tight">KOKOROLIA</h1>
+                        <p className="text-rose-400 font-bold mb-12 tracking-widest">心物語</p>
+
+                        <div className="space-y-4 w-full max-w-xs relative z-20">
+                            <p className="text-stone-500 mb-4 text-sm">歡迎歸宅！請召喚今日為您服務的女僕。</p>
+                            <button
+                                onClick={handleDrawMaid}
+                                disabled={isDrawing}
+                                className="w-full py-4 bg-rose-500 text-white font-bold rounded-2xl shadow-lg hover:bg-rose-600 active:scale-95 transition-all flex items-center justify-center gap-2"
+                            >
+                                {isDrawing ? <RefreshCw className="animate-spin" /> : <Sparkles />}
+                                {isDrawing ? "召喚中..." : "召喚女僕"}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="fixed inset-0 z-50 bg-[#fff7ed] flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+                    {showRPS && <RockPaperScissorsModal onClose={() => setShowRPS(false)} onWin={handleRPSResult} onLoseAction={handleRPSResult} />}
+
+                    <div className="relative w-64 h-80 mb-8 group perspective-1000">
+                        <div className={`absolute inset-0 ${currentMaid.color.split(' ')[0]} rounded-3xl transform rotate-3 scale-105 opacity-50`}></div>
+                        <img
+                            src={currentMaid.img}
+                            alt={currentMaid.name}
+                            className="w-full h-full object-cover rounded-3xl shadow-2xl border-4 border-white relative z-10 animate-bounce-in"
+                        />
+                        <div className="absolute -bottom-4 -right-4 bg-white px-4 py-2 rounded-full shadow-lg z-20 font-bold text-stone-800 flex items-center gap-1 animate-fade-in delay-300">
+                            <Heart className="text-rose-500 fill-rose-500" size={16} /> 100%
+                        </div>
+                    </div>
+
+                    <h2 className="text-2xl font-bold text-stone-800 mb-2">歡迎歸宅！</h2>
+                    <p className="text-stone-500 mb-8">我是今日負責為您結帳的<br /><span className={`text-xl font-bold ${currentMaid.color.split(' ')[1]}`}>{currentMaid.name}</span></p>
+
+                    <div className="space-y-3 w-full max-w-xs">
+                        <button
+                            onClick={onEnter}
+                            className="w-full py-3 bg-stone-800 text-white font-bold rounded-xl shadow-md hover:bg-black transition-all"
+                        >
+                            開始抽獎
+                        </button>
+                        {!hasPlayedRPS && (
+                            <button
+                                onClick={() => setShowRPS(true)}
+                                className="w-full py-3 bg-amber-400 text-white font-bold rounded-xl shadow-md hover:bg-amber-500 transition-all flex items-center justify-center gap-2"
+                            >
+                                <Handshake size={18} /> 與她猜拳 (贏取金幣)
+                            </button>
+                        )}
+                        {showRedraw && (
+                            <button
+                                onClick={handleDrawMaid}
+                                className="w-full py-3 text-stone-400 font-bold text-sm hover:text-stone-600"
+                            >
+                                <RefreshCw size={14} className="inline mr-1" /> 重抽女僕
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const getItemImage = (item, tier) => {
+            if (item.img) return item.img;
+            const colors = {
+                UR: 'fecdd3/881337',
+                SSR: 'fde68a/78350f',
+                SR: 'e9d5ff/6b21a8',
+                R: 'dbeafe/1e40af',
+                N: 'f5f5f4/57534e'
+            };
+            const colorCode = colors[tier] || 'ffffff/000000';
+            return `https://placehold.co/300x400/${colorCode}?text=${encodeURIComponent(item.name.substring(0, 4))}`;
+        };
+
+        const ItemCard = ({ item, isSelected, onClick, count = 0, isCollectionMode = false, isOwned = true }) => {
+            const style = TIERS[item.tier];
+            const imgSrc = getItemImage(item, item.tier);
+
+            if (isCollectionMode && !isOwned) {
+                return (
+                    <div className="aspect-[3/4] rounded-2xl border-2 border-stone-100 bg-stone-50 flex flex-col items-center justify-center p-2 opacity-60">
+                        <HelpCircle className="text-stone-300 mb-2" />
+                        <span className="text-[10px] text-stone-400 text-center leading-tight line-clamp-2">?</span>
+                        <div className="mt-1 text-[9px] font-bold text-stone-300 text-center truncate w-full">{item.name}</div>
+                    </div>
+                );
+            }
+
+            return (
+                <div
+                    onClick={() => onClick && onClick(item.id)}
+                    className={`
+            group relative aspect-[3/4] rounded-2xl border-2 cursor-pointer transition-all duration-300 shadow-sm overflow-hidden flex flex-col bg-white
+            ${style.border}
+            ${isSelected ? 'ring-4 ring-rose-300 scale-105 z-10 shadow-xl' : 'hover:scale-105 hover:shadow-md'}
+          `}
+                >
+                    <div className={`absolute top-0 left-0 px-2 py-0.5 rounded-br-xl text-[10px] font-black z-10 ${style.bg} ${style.color}`}>
+                        {style.icon} {style.label}
+                    </div>
+
+                    <div className="flex-1 w-full bg-stone-50 overflow-hidden relative">
+                        {item.tier === 'UR' && <div className="absolute inset-0 bg-gradient-to-tr from-rose-200/0 via-white/50 to-rose-400/30 z-10 mix-blend-overlay"></div>}
+                        <img src={imgSrc} alt={item.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    </div>
+
+                    <div className="p-2 h-12 flex items-center justify-center relative bg-white">
+                        {item.tier === 'N' && (item.name.includes('渣') || item.name.includes('空氣')) &&
+                            <Trash2 size={12} className="absolute top-1 right-1 text-stone-300" />
+                        }
+                        <div className="text-[10px] font-bold text-stone-700 text-center leading-tight line-clamp-2">
+                            {item.name}
+                        </div>
+                    </div>
+
+                    {isSelected && (
+                        <div className="absolute inset-0 bg-rose-500/20 flex items-center justify-center z-20 backdrop-blur-[1px]">
+                            <div className="bg-white rounded-full p-1 shadow-md"><Zap size={16} className="text-rose-500" /></div>
+                        </div>
+                    )}
+
+                    {isCollectionMode && count > 0 && (
+                        <div className="absolute bottom-12 right-1 bg-stone-800/80 text-white text-[9px] px-1.5 py-0.5 rounded-full z-10">
+                            x{count}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [coins, setCoins] = useState(1000);
+            const [inventory, setInventory] = useState([]);
+            const [selectedIds, setSelectedIds] = useState([]);
+            const [activeTab, setActiveTab] = useState('gacha');
+            const [lastDraw, setLastDraw] = useState(null);
+            const [alchemyResult, setAlchemyResult] = useState(null);
+            const [inventoryView, setInventoryView] = useState('owned');
+            const [expandedTiers, setExpandedTiers] = useState({ UR: true, SSR: true, SR: true, R: true, N: true });
+            const [activeModal, setActiveModal] = useState(null);
+            const [coinAnimating, setCoinAnimating] = useState(false);
+            const [pityCounter, setPityCounter] = useState(0);
+            const [totalDraws, setTotalDraws] = useState(0);
+            const [showWelcome, setShowWelcome] = useState(true);
+
+            const TIER_ORDER = ['UR', 'SSR', 'SR', 'R', 'N'];
+
+            const triggerCoinAnim = () => {
+                setCoinAnimating(true);
+                setTimeout(() => setCoinAnimating(false), 300);
+            };
+
+            const toggleTier = (tier) => setExpandedTiers(prev => ({ ...prev, [tier]: !prev[tier] }));
+
+            const handleDraw = (amount = 1) => {
+                const cost = amount * 100;
+                if (coins < cost) {
+                    setActiveModal('menu');
+                    return;
+                }
+
+                const newItems = [];
+                let currentPity = pityCounter;
+
+                // Special logic for 100 draws
+                if (amount === 100) {
+                    // 1. 3 Guaranteed URs
+                    for (let i = 0; i < 3; i++) {
+                        const rawItem = getRandomItem('UR');
+                        const itemName = typeof rawItem === 'string' ? rawItem : rawItem.name;
+                        const itemImg = typeof rawItem === 'string' ? null : rawItem.img;
+                        newItems.push({
+                            id: Date.now() + i + Math.random(),
+                            tier: 'UR',
+                            name: itemName,
+                            img: itemImg,
+                            isNew: true
+                        });
+                        currentPity = 0; // Reset pity on UR
+                    }
+                    // 2. 97 Normal Draws
+                    for (let i = 0; i < 97; i++) {
+                        let tier;
+                        if (currentPity >= 99) {
+                            tier = 'UR';
+                            currentPity = 0;
+                        } else {
+                            tier = determineTier();
+                            if (tier === 'UR') currentPity = 0;
+                            else currentPity++;
+                        }
+                        const rawItem = getRandomItem(tier);
+                        const itemName = typeof rawItem === 'string' ? rawItem : rawItem.name;
+                        const itemImg = typeof rawItem === 'string' ? null : rawItem.img;
+                        newItems.push({
+                            id: Date.now() + i + 100 + Math.random(),
+                            tier,
+                            name: itemName,
+                            img: itemImg,
+                            isNew: true
+                        });
+                    }
+
+                    // For 100 draw, filter lastDraw to show only SR and above
+                    const displayItems = newItems.filter(item => ['UR', 'SSR', 'SR'].includes(item.tier));
+                    // Sort by tier for better viewing
+                    displayItems.sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
+
+                    setLastDraw(displayItems);
+
+                } else {
+                    // Standard 1 or 10 draws
+                    for (let i = 0; i < amount; i++) {
+                        let tier;
+                        if (currentPity >= 99) {
+                            tier = 'UR';
+                            currentPity = 0;
+                        } else {
+                            tier = determineTier();
+                            if (tier === 'UR') currentPity = 0;
+                            else currentPity++;
+                        }
+                        const rawItem = getRandomItem(tier);
+                        const itemName = typeof rawItem === 'string' ? rawItem : rawItem.name;
+                        const itemImg = typeof rawItem === 'string' ? null : rawItem.img;
+                        newItems.push({
+                            id: Date.now() + i + Math.random(),
+                            tier,
+                            name: itemName,
+                            img: itemImg,
+                            isNew: true
+                        });
+                    }
+                    setLastDraw(newItems);
+                }
+
+                setCoins(prev => prev - cost);
+                setInventory(prev => [...newItems, ...prev]);
+                setAlchemyResult(null);
+                setPityCounter(currentPity);
+                setTotalDraws(prev => prev + amount);
+            };
+
+            const handleRPSWin = () => {
+                setCoins(prev => prev + 3000);
+                triggerCoinAnim();
+                setActiveModal(null);
+            };
+
+            const handleRPSLoseAction = () => {
+                setCoins(prev => prev + 1000);
+                triggerCoinAnim();
+                setActiveModal(null);
+            };
+
+            const handleQuizComplete = (reward) => {
+                setCoins(prev => prev + reward);
+                triggerCoinAnim();
+                setActiveModal(null);
+            }
+
+            const handleTransmute = () => {
+                if (selectedIds.length !== 4) return;
+                const item1 = inventory.find(i => i.id === selectedIds[0]);
+                if (!item1) return;
+
+                setInventory(prev => prev.filter(i => !selectedIds.includes(i.id)));
+                setSelectedIds([]);
+
+                const currentTier = item1.tier;
+                const isSuccess = Math.random() > 0.33;
+                let resultItem, resultStatus;
+
+                if (isSuccess) {
+                    let nextTier, newItemName;
+                    if (currentTier === 'N') nextTier = 'SR';
+                    else if (currentTier === 'R') nextTier = 'SSR';
+                    else if (currentTier === 'SR') nextTier = Math.random() > 0.5 ? 'UR' : 'SSR';
+                    else if (currentTier === 'SSR') nextTier = 'UR';
+                    else if (currentTier === 'UR') {
+                        nextTier = 'UR';
+                        newItemName = "心物語永久免費(請洽管理員)";
+                    }
+
+                    if (!newItemName) newItemName = getRandomItem(nextTier);
+                    const name = typeof newItemName === 'string' ? newItemName : newItemName.name;
+                    const img = typeof newItemName === 'string' ? null : newItemName.img;
+
+                    resultItem = { id: Date.now(), tier: nextTier, name: name, img: img, isNew: true };
+                    resultStatus = 'success';
+                } else {
+                    const failTier = Math.random() > 0.5 ? 'R' : 'N';
+                    const rawFailItem = getRandomItem(failTier);
+                    const name = typeof rawFailItem === 'string' ? rawFailItem : rawFailItem.name;
+                    const img = typeof rawFailItem === 'string' ? null : rawFailItem.img;
+                    resultItem = { id: Date.now(), tier: failTier, name: name, img: img, isNew: true };
+                    resultStatus = 'fail';
+                }
+
+                setInventory(prev => [resultItem, ...prev]);
+                setAlchemyResult({ status: resultStatus, item: resultItem, fromTier: currentTier });
+            };
+
+            const toggleSelection = (id) => {
+                if (activeTab !== 'alchemy') return;
+                const item = inventory.find(i => i.id === id);
+                if (!item) return;
+
+                if (selectedIds.includes(id)) {
+                    setSelectedIds(prev => prev.filter(sid => sid !== id));
+                } else {
+                    if (selectedIds.length > 0) {
+                        const firstItem = inventory.find(i => i.id === selectedIds[0]);
+                        if (firstItem && firstItem.tier !== item.tier) {
+                            alert("合成術必須使用同階級物品！");
+                            return;
+                        }
+                    }
+
+                    if (selectedIds.length >= 4) {
+                        setSelectedIds(prev => [...prev.slice(1), id]);
+                    } else {
+                        setSelectedIds(prev => [...prev, id]);
+                    }
+                }
+            };
+
+            const sortedInventory = useMemo(() => {
+                return [...inventory].sort((a, b) => {
+                    const tierDiff = TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier);
+                    if (tierDiff !== 0) return tierDiff;
+                    return a.name.localeCompare(b.name);
+                });
+            }, [inventory]);
+
+
+            if (showWelcome) {
+                return (
+                    <>
+                        <WelcomeScreen onEnter={() => setShowWelcome(false)} />
+                    </>
+                );
+            }
+
+            return (
+                <div className="flex flex-col h-screen bg-[#fff7ed] font-noto max-w-md mx-auto shadow-2xl overflow-hidden relative">
+
+                    {/* Modals */}
+                    {activeModal === 'menu' && <EarnCoinsMenu onClose={() => setActiveModal(null)} onSelectRPS={() => setActiveModal('rps')} onSelectQuiz={() => setActiveModal('quiz')} />}
+                    {activeModal === 'rps' && <RockPaperScissorsModal onClose={() => setActiveModal(null)} onWin={handleRPSWin} onLoseAction={handleRPSLoseAction} />}
+                    {activeModal === 'quiz' && <QuizModal onClose={() => setActiveModal(null)} onComplete={handleQuizComplete} />}
+
+                    {/* Header */}
+                    <header className="bg-white/80 backdrop-blur-md px-4 py-3 shadow-sm z-30 flex justify-between items-center sticky top-0">
+                        <div className="flex items-center gap-2">
+                            <span className="text-2xl animate-bounce-small">🍓</span>
+                            <div>
+                                <h1 className="text-sm font-black text-rose-500 tracking-tight leading-none">心物語幸運抽抽樂</h1>
+                                <p className="text-[10px] text-stone-400 font-bold tracking-widest">KOKOROLIA KUJI</p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <div className={`bg-stone-800 text-amber-300 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-inner ${coinAnimating ? 'animate-coin-jump' : ''}`}>
+                                <Coins size={14} />
+                                {coins}
+                                <button onClick={() => setActiveModal('menu')} className="ml-2 w-5 h-5 flex items-center justify-center rounded-full bg-rose-400 text-white text-[10px] hover:bg-rose-500 transition-colors shadow-sm">+</button>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Content Area */}
+                    <main className="flex-1 overflow-y-auto pb-24 scroll-smooth">
+                        {activeTab === 'gacha' && (
+                            <div className="p-4 space-y-6 animate-fade-in">
+                                {/* Banner */}
+                                <div className="relative rounded-3xl overflow-hidden shadow-xl aspect-[2/1] group">
+                                    <img src="https://placehold.co/600x300/fecdd3/e11d48?text=UR+Rates+UP!" alt="Banner" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col justify-end p-6">
+                                        <div className="text-white font-black text-2xl drop-shadow-md">心物語幸運抽抽樂</div>
+                                        <p className="text-rose-100 text-sm drop-shadow-sm">投入心之幣，祈求傳說中的幻之逸品</p>
+                                        <div className="mt-2 text-[10px] text-white/80 bg-black/30 w-fit px-2 py-1 rounded">
+                                            累計: {totalDraws} <span className="mx-1">|</span> 保底UR: {100 - pityCounter} 抽
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Gacha Buttons */}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <button
+                                        onClick={() => handleDraw(1)}
+                                        className="group relative overflow-hidden rounded-2xl bg-[#fff7ed] p-3 hover:bg-rose-50 transition-all shadow-md active:scale-95 border border-rose-100"
+                                    >
+                                        <div className="text-rose-500 font-black text-lg">單抽</div>
+                                        <div className="text-xs text-stone-400 font-bold">100 幣</div>
+                                        <Sparkles className="absolute top-2 right-2 text-rose-200 group-hover:text-rose-400 transition-colors" size={20} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDraw(10)}
+                                        className="group relative overflow-hidden rounded-2xl bg-gradient-to-b from-amber-200 to-amber-300 p-3 transition-all shadow-lg active:scale-95 border-2 border-white"
+                                    >
+                                        <div className="text-amber-800 font-black text-lg">十連抽</div>
+                                        <div className="text-xs text-amber-700 font-bold">1000 幣</div>
+                                        <div className="absolute top-0 right-0 p-1 bg-red-500 text-white text-[9px] font-bold rounded-bl-lg">HOT</div>
+                                    </button>
+                                </div>
+
+                                {/* 100 Draw Button */}
+                                <button
+                                    onClick={() => handleDraw(100)}
+                                    className="w-full group relative overflow-hidden rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 p-3 transition-all shadow-lg active:scale-95 border-2 border-white/50 text-white"
+                                >
+                                    <div className="flex justify-between items-center">
+                                        <div className="text-left">
+                                            <div className="font-black text-lg flex items-center gap-2"><Crown size={18} /> 豪氣百連抽</div>
+                                            <div className="text-xs text-purple-200 font-bold">10,000 幣</div>
+                                        </div>
+                                        <div className="text-right text-[10px] bg-black/20 px-2 py-1 rounded">
+                                            <div>保底 3 UR</div>
+                                            <div>僅顯示 SR 以上</div>
+                                        </div>
+                                    </div>
+                                </button>
+
+
+                                {/* Results */}
+                                {lastDraw && (
+                                    <div className="bg-white rounded-3xl p-4 shadow-sm border border-stone-100 animate-fade-in">
+                                        <div className="flex justify-between items-center mb-4">
+                                            <h3 className="font-bold text-stone-700 flex items-center gap-2"><Gift size={18} /> 抽抽結果</h3>
+                                            <button onClick={() => setLastDraw(null)} className="text-xs text-rose-400 font-bold hover:text-rose-600">清除</button>
+                                        </div>
+                                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                            {lastDraw.map((item) => (
+                                                <ItemCard key={item.id} item={item} />
+                                            ))}
+                                        </div>
+
+                                        {lastDraw.length < 10 && lastDraw.length > 0 && lastDraw[0].tier !== 'N' && (
+                                            <div className="mt-4 text-center text-xs text-stone-400 bg-stone-50 py-2 rounded-lg">
+                                                註：部分 R/N 級物品已自動存入倉庫
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Probability Info */}
+                                <div className="bg-white/50 rounded-2xl p-4 text-xs text-stone-500">
+                                    <h4 className="font-bold mb-2 text-stone-400 uppercase tracking-wider">機率公示</h4>
+                                    <div className="space-y-1">
+                                        {TIER_ORDER.map((key) => {
+                                            const val = TIERS[key];
+                                            return (
+                                                <div key={key} className="flex justify-between items-center">
+                                                    <span className={`font-bold ${val.color} flex items-center gap-1`}>{val.icon} {val.label} {val.name}</span>
+                                                    <span>{(val.probability * 100).toFixed(0)}%</span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'alchemy' && (
+                            <div className="p-4 space-y-6 animate-fade-in">
+                                <div className="text-center py-4">
+                                    <div className="inline-block p-4 rounded-full bg-stone-800 text-amber-400 mb-4 shadow-lg ring-4 ring-amber-200/50">
+                                        <FlaskConical size={32} />
+                                    </div>
+                                    <h2 className="text-xl font-black text-stone-800">魔法合成台</h2>
+                                    <p className="text-stone-500 text-sm mt-1">投入 4 個素材 🔥 / 33% 失敗率 💥</p>
+                                </div>
+
+                                {/* Slots */}
+                                <div className="flex justify-center gap-2 mb-4">
+                                    {[0, 1, 2, 3].map((index) => (
+                                        <div key={index} className={`
+                      w-16 h-20 rounded-xl border-2 border-dashed flex items-center justify-center transition-all relative overflow-hidden bg-white
+                      ${selectedIds[index] ? 'border-rose-400 bg-rose-50' : 'border-stone-300'}
+                    `}>
+                                            {selectedIds[index] ?
+                                                <div className="animate-bounce-small text-2xl">🎁</div>
+                                                : <span className="text-xs text-stone-300 font-bold">Slot<br />{index + 1}</span>
+                                            }
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <button
+                                    onClick={handleTransmute}
+                                    disabled={selectedIds.length !== 4}
+                                    className={`
+                    w-full py-4 rounded-2xl font-bold shadow-lg transition-all flex items-center justify-center gap-2
+                    ${selectedIds.length === 4
+                                            ? 'bg-stone-800 text-white hover:bg-black hover:scale-105'
+                                            : 'bg-stone-200 text-stone-400 cursor-not-allowed'}
+                  `}
+                                >
+                                    <Zap size={20} /> 開始合成
+                                </button>
+
+                                {/* Alchemy Result */}
+                                {alchemyResult && (
+                                    <div className="bg-white rounded-3xl p-6 shadow-xl border-2 border-amber-100 text-center animate-bounce-in relative overflow-hidden">
+                                        <div className={`absolute top-0 left-0 w-full h-2 ${alchemyResult.status === 'success' ? 'bg-green-400' : 'bg-red-400'}`}></div>
+                                        <div className="text-4xl mb-2">{alchemyResult.status === 'success' ? '🎉' : '💥'}</div>
+
+                                        <h3 className="text-xl font-bold mb-2">{alchemyResult.status === 'success' ? '合成大成功！' : '合成失敗...'}</h3>
+                                        <p className="text-sm text-stone-500 mb-6">
+                                            {alchemyResult.status === 'success' ? '太神啦！合成升級成功！' : '嗚嗚...物品劣化成低階獎了'}
+                                        </p>
+
+                                        <div className="w-32 mx-auto pointer-events-none">
+                                            <ItemCard item={alchemyResult.item} />
+                                        </div>
+
+                                        <button onClick={() => setAlchemyResult(null)} className="mt-6 text-sm font-bold text-stone-400 hover:text-stone-600 px-4 py-2 bg-white rounded-full border border-stone-200">再來一次</button>
+                                    </div>
+                                )}
+
+                                <div className="h-px bg-stone-200 w-full my-4"></div>
+
+                                <h3 className="font-bold text-stone-600 mb-2 px-2">選擇庫存素材 (需4個同階級)：</h3>
+                                <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 pb-20">
+                                    {sortedInventory.length === 0 &&
+                                        <div className="col-span-4 text-center py-10 text-stone-400 text-sm bg-stone-50 rounded-2xl border-2 border-dashed border-stone-200">
+                                            庫存空空如也，去抽獎吧！
+                                        </div>
+                                    }
+                                    {sortedInventory.map(item => (
+                                        <ItemCard
+                                            key={item.id}
+                                            item={item}
+                                            isSelected={selectedIds.includes(item.id)}
+                                            onClick={toggleSelection}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'inventory' && (
+                            <div className="animate-fade-in pb-20">
+                                <div className="sticky top-0 bg-[#fff7ed] z-20 p-4 pb-2">
+                                    <div className="bg-stone-100 p-1 rounded-full flex gap-1">
+                                        <button
+                                            onClick={() => setInventoryView('owned')}
+                                            className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${inventoryView === 'owned' ? 'bg-white shadow-sm text-rose-500' : 'text-stone-400 hover:text-stone-600'}`}
+                                        >
+                                            持有物品
+                                        </button>
+                                        <button
+                                            onClick={() => setInventoryView('collection')}
+                                            className={`px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 ${inventoryView === 'collection' ? 'bg-white shadow-sm text-rose-500' : 'text-stone-400 hover:text-stone-600'}`}
+                                        >
+                                            <ShoppingBag size={12} /> 全圖鑑
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {inventoryView === 'owned' && (
+                                    <div className="px-4 mb-4 grid grid-cols-5 gap-2">
+                                        {TIER_ORDER.map(tier => {
+                                            const count = inventory.filter(i => i.tier === tier).length;
+                                            const style = TIERS[tier];
+                                            return (
+                                                <div key={tier} className={`flex flex-col items-center justify-center p-2 rounded-xl border ${style.bg} ${style.border} ${style.color}`}>
+                                                    <div className="text-xl mb-1">{style.icon}</div>
+                                                    <div className="text-[10px] font-black">{tier}</div>
+                                                    <div className="text-xs font-bold">{count}</div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+
+                                <div className="space-y-2 px-2">
+                                    {TIER_ORDER.map(tier => {
+                                        const tierItems = inventoryView === 'owned'
+                                            ? inventory.filter(i => i.tier === tier)
+                                            : ITEMS_DATA[tier];
+
+                                        if (inventoryView === 'owned' && tierItems.length === 0) return null;
+
+                                        return (
+                                            <div key={tier} className="bg-white rounded-2xl shadow-sm overflow-hidden border border-stone-100">
+                                                <button
+                                                    onClick={() => toggleTier(tier)}
+                                                    className={`w-full flex items-center justify-between p-3 ${TIERS[tier].bg} transition-colors`}
+                                                >
+                                                    <div className="flex items-center gap-2 font-bold text-stone-700 text-sm">
+                                                        <span className="text-xl">{TIERS[tier].icon}</span>
+                                                        <span>{TIERS[tier].label}</span>
+                                                        <span className="text-xs opacity-60 font-normal">{TIERS[tier].name}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-bold text-stone-500 bg-white/50 px-2 py-0.5 rounded-full">
+                                                            {inventoryView === 'owned' ? `${tierItems.length} 件` : '全圖鑑'}
+                                                        </span>
+                                                        {expandedTiers[tier] ? <ChevronUp size={16} className="text-stone-400" /> : <ChevronDown size={16} className="text-stone-400" />}
+                                                    </div>
+                                                </button>
+
+                                                {expandedTiers[tier] && (
+                                                    <div className="p-3 grid grid-cols-3 sm:grid-cols-4 gap-3 bg-stone-50/50">
+                                                        {inventoryView === 'owned'
+                                                            ? tierItems.map((item) => <ItemCard key={item.id} item={item} />)
+                                                            : tierItems.map(rawItem => {
+                                                                // 處理純字串或物件格式
+                                                                const itemName = typeof rawItem === 'string' ? rawItem : rawItem.name;
+                                                                const itemImg = typeof rawItem === 'string' ? null : rawItem.img;
+                                                                // Mock object for display
+                                                                const displayItem = { tier, name: itemName, img: itemImg };
+                                                                const count = inventory.filter(i => i.name === itemName).length;
+
+                                                                return <ItemCard key={itemName} item={displayItem} isCollectionMode isOwned={count > 0} count={count} />;
+                                                            })
+                                                        }
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+
+                                    {inventoryView === 'owned' && inventory.length === 0 && (
+                                        <div className="text-center py-20 text-stone-400">
+                                            <div className="text-4xl mb-4 opacity-30">🕸️</div>
+                                            這裡什麼都沒有...
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Footer Nav */}
+                    <nav className="bg-white px-6 py-2 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-40 flex justify-between items-center pb-safe border-t border-stone-100 max-w-md mx-auto fixed bottom-0 left-0 right-0">
+                        <button
+                            onClick={() => setActiveTab('gacha')}
+                            className={`flex flex-col items-center p-2 transition-all active:scale-95 ${activeTab === 'gacha' ? 'text-rose-500 -translate-y-2' : 'text-stone-400 hover:text-rose-400'}`}
+                        >
+                            <div className={`p-2 rounded-2xl mb-1 ${activeTab === 'gacha' ? 'bg-rose-100' : 'bg-transparent'}`}>
+                                <Sparkles size={24} className={activeTab === 'gacha' ? 'fill-rose-500' : ''} />
+                            </div>
+                            <span className="text-[10px] font-bold">轉蛋</span>
+                        </button>
+
+                        <button
+                            onClick={() => setActiveTab('alchemy')}
+                            className={`flex flex-col items-center p-2 transition-all active:scale-95 ${activeTab === 'alchemy' ? 'text-amber-600 -translate-y-2' : 'text-stone-400 hover:text-amber-500'}`}
+                        >
+                            <div className={`relative p-2 rounded-2xl mb-1 ${activeTab === 'alchemy' ? 'bg-amber-100' : 'bg-transparent'}`}>
+                                <FlaskConical size={24} className={activeTab === 'alchemy' ? 'fill-amber-600' : ''} />
+                                {activeTab !== 'alchemy' && inventory.length >= 4 && <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-ping" />}
+                            </div>
+                            <span className="text-[10px] font-bold">合成術</span>
+                        </button>
+
+                        <button
+                            onClick={() => setActiveTab('inventory')}
+                            className={`flex flex-col items-center p-2 transition-all active:scale-95 ${activeTab === 'inventory' ? 'text-blue-500 -translate-y-2' : 'text-stone-400 hover:text-blue-400'}`}
+                        >
+                            <div className={`p-2 rounded-2xl mb-1 ${activeTab === 'inventory' ? 'bg-blue-100' : 'bg-transparent'}`}>
+                                <ShoppingBag size={24} className={activeTab === 'inventory' ? 'fill-blue-500' : ''} />
+                            </div>
+                            <span className="text-[10px] font-bold">倉庫</span>
+                        </button>
+                    </nav>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
